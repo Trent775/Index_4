@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Диагностика Индекс 4 · АО ЗЭТА</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #17417B; --navy-dark: #0e2d56; --amber: #FFAA00; --amber-light: #FFD166;
+            --gray-bg: #F4F5F7; --gray-light: #DCDEE4; --white: #FFFFFF; --text: #1a2332;
+            --danger: #dc2626; --success: #16a34a;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'IBM Plex Sans', sans-serif; background: var(--gray-bg); color: var(--text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
+        .screen { display: none; min-height: 100vh; flex-direction: column; }
+        .screen.active { display: flex; }
+
+        #screen-login {
+            background: var(--navy-dark);
+            background-image: radial-gradient(ellipse at 70% 30%, rgba(255,170,0,0.08) 0%, transparent 50%), linear-gradient(135deg, #0a1f3f 0%, #17417B 60%, #1a4f8a 100%);
+            align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden;
+        }
+        #screen-login::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.025) 39px, rgba(255,255,255,0.025) 40px), repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.025) 39px, rgba(255,255,255,0.025) 40px); }
+        .login-inner { position: relative; z-index: 1; max-width: 500px; width: 100%; text-align: center; }
+        .login-logo { display: inline-flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.5); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 2rem; }
+        .login-logo span { color: var(--amber); }
+        .login-title { font-family: 'Cormorant Garamond', serif; font-size: 2.8rem; font-weight: 700; color: var(--white); line-height: 1.1; margin-bottom: 1rem; }
+        .login-desc { color: rgba(255,255,255,0.7); margin-bottom: 2.5rem; font-weight: 300; font-size: 0.95rem; line-height: 1.5; }
+        .email-input { width: 100%; padding: 1rem 1.25rem; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.95rem; background: rgba(255,255,255,0.1); color: var(--white); border: 1px solid rgba(255,255,255,0.3); border-radius: 4px; outline: none; text-align: center; margin-bottom: 1.5rem; }
+        .email-input::placeholder { color: rgba(255,255,255,0.4); }
+        .email-input:focus { border-color: var(--amber); }
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; background: var(--amber); color: var(--navy-dark); border: none; padding: 1rem 2.5rem; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: all 0.2s ease; }
+        .btn-primary:hover { background: var(--amber-light); transform: translateY(-1px); }
+        .btn-primary:disabled { background: #5a6474; color: #838D9B; cursor: not-allowed; transform: none; }
+        .login-error { color: #fca5a5; margin-top: 1rem; font-size: 0.9rem; display: none; background: rgba(220,38,38,0.2); padding: 0.75rem; border-radius: 4px; }
+        .login-error.show { display: block; }
+
+        .q-header { background: var(--white); border-bottom: 1px solid var(--gray-light); padding: 1rem 2rem; display: flex; align-items: center; gap: 1.5rem; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+        .q-header-logo { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 1rem; color: var(--navy); white-space: nowrap; }
+        .q-header-stage { font-size: 0.75rem; font-weight: 600; color: var(--amber); background: var(--navy); padding: 0.3rem 0.7rem; border-radius: 3px; white-space: nowrap; }
+        .q-progress-wrap { flex: 1; min-width: 200px; }
+        .q-progress-label { font-size: 0.72rem; color: #5a6474; margin-bottom: 0.35rem; display: flex; justify-content: space-between; }
+        .q-progress-bar { height: 3px; background: var(--gray-light); }
+        .q-progress-fill { height: 100%; background: var(--navy); transition: width 0.4s ease; }
+        .q-body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2rem; overflow-y: auto; }
+        .q-card { max-width: 800px; width: 100%; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .q-part-tag { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--navy); margin-bottom: 0.5rem; }
+        .q-exposition { font-size: 1.05rem; line-height: 1.7; color: var(--text); font-weight: 400; margin-bottom: 2rem; white-space: pre-line; }
+        .q-intro-box { background: var(--white); border: 1px solid var(--gray-light); border-left: 4px solid var(--amber); padding: 2rem; font-size: 1.05rem; line-height: 1.7; color: var(--text); margin-bottom: 2rem; white-space: pre-line; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .q-options { display: flex; flex-direction: column; gap: 0.75rem; }
+        .q-option { display: block; cursor: pointer; }
+        .q-option input { display: none; }
+        .q-option-inner { display: flex; gap: 1rem; align-items: flex-start; padding: 1.25rem; border: 1.5px solid var(--gray-light); background: var(--white); transition: all 0.15s ease; position: relative; }
+        .q-option:hover .q-option-inner { border-color: var(--navy); background: rgba(23,65,123,0.03); }
+        .q-option input:checked + .q-option-inner { border-color: var(--navy); background: rgba(23,65,123,0.06); }
+        .q-option input:checked + .q-option-inner::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--navy); }
+        .q-option-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #838D9B; flex-shrink: 0; margin-top: 2px; transition: 0.15s; display: flex; align-items: center; justify-content: center; }
+        .q-option input:checked + .q-option-inner .q-option-dot { border-color: var(--navy); background: var(--navy); }
+        .q-option input:checked + .q-option-inner .q-option-dot::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: white; }
+        .q-option-text { font-size: 0.95rem; line-height: 1.55; font-weight: 400; }
+
+        #screen-thanks { align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+        .code-display { font-family: 'IBM Plex Mono', monospace; font-size: 1.1rem; background: var(--navy-dark); color: #7dd3b0; padding: 1.5rem; word-break: break-all; border-left: 3px solid var(--amber); max-width: 600px; margin: 2rem auto; }
+
+        .stage-transition { text-align: center; padding: 4rem 2rem; }
+        .stage-transition h2 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; color: var(--navy); margin-bottom: 1rem; }
+        .stage-transition p { color: #5a6474; margin-bottom: 2rem; font-size: 1rem; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div id="screen-login" class="screen active">
+    <div class="login-inner">
+        <div class="login-logo">АО ЗЭТА &nbsp;<span>|</span>&nbsp; ИНДЕКС 4</div>
+        <h1 class="login-title">Диагностика компетенций</h1>
+        <div class="login-desc">Введите вашу рабочую почту для входа в систему оценки.</div>
+        <input type="email" id="email-input" class="email-input" placeholder="name@zeta.ru" autocomplete="email">
+        <br>
+        <button id="btn-login" class="btn-primary" onclick="APP.login()">Войти в систему →</button>
+        <div id="login-error" class="login-error"></div>
+    </div>
+</div>
+
+<div id="screen-test" class="screen">
+    <div class="q-header">
+        <div class="q-header-logo">АО ЗЭТА</div>
+        <div class="q-header-stage" id="stage-badge">ЭТАП 1</div>
+        <div class="q-progress-wrap">
+            <div class="q-progress-label"><span id="progress-text">Вопрос 1 из 18</span></div>
+            <div class="q-progress-bar"><div class="q-progress-fill" id="progress-fill" style="width:0%"></div></div>
+        </div>
+    </div>
+    <div class="q-body">
+        <div id="q-container" class="q-card"></div>
+    </div>
+</div>
+
+<div id="screen-thanks" class="screen">
+    <div class="q-card" style="text-align: center; padding: 4rem 2rem;">
+        <h1 style="font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; color: var(--navy); margin-bottom: 1rem;">Диагностика завершена</h1>
+        <p style="color: var(--text); font-weight: 300; margin-bottom: 2rem; line-height: 1.6;">Спасибо за уделенное время. Ваш профиль зафиксирован.<br>Скопируйте код и передайте его HR-специалисту.</p>
+        <div class="code-display" id="user-code"></div>
+        <button class="btn-primary" onclick="APP.copyCode()">📋 Скопировать код</button>
+    </div>
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-TDhvK_pngOzAt8WFPJmHraeArHCBRGfvYmHemWfU4ucprBQczAW_hX-v-b6qOs4iPA/exec';
+
+const FraudDetector = {
+    stage1: { blurCount: 0, timestamps: [], startTime: null },
+    stage2: { blurCount: 0, timestamps: [], startTime: null },
+    currentStage: null,
+    init(stage) {
+        this.currentStage = stage;
+        const s = this[stage];
+        s.blurCount = 0;
+        s.timestamps = [];
+        s.startTime = Date.now();
+    },
+    recordAnswer() {
+        if (this.currentStage) { this[this.currentStage].timestamps.push(Date.now()); }
+    },
+    getMetrics(stage) {
+        const s = this[stage];
+        const totalTime = (Date.now() - s.startTime) / 1000;
+        let intervals = [];
+        for (let i = 1; i < s.timestamps.length; i++) { intervals.push((s.timestamps[i] - s.timestamps[i-1]) / 1000); }
+        intervals.sort((a,b) => a-b);
+        const medianTime = intervals.length > 0 ? intervals[Math.floor(intervals.length / 2)] : 0;
+        return { totalTimeSec: Math.round(totalTime), medianTimePerQuestion: Number(medianTime.toFixed(1)), blurCount: s.blurCount, isTooFast: medianTime < 3.0 && intervals.length > 0, hasSuspiciousBlur: s.blurCount >= 3 };
+    },
+    getFullReport() { return { stage1: this.getMetrics('stage1'), stage2: this.getMetrics('stage2') }; }
+};
+
+window.addEventListener('blur', function() { if (FraudDetector.currentStage) { FraudDetector[FraudDetector.currentStage].blurCount++; } });
+
+const STAGE1_QUESTIONS = [
+    {
+        id: 1,
+        text: "Вы купили дом. Через месяц после переезда обнаружили что в дальней комнате зимой промерзает стена — продавец заштукатурил трещину перед продажей и не сказал. Ремонт обойдётся в серьёзную сумму. Продавец сменил телефон. Юридически шансы что-то доказать невелики — вы подписали акт приёмки.",
+        options: [
+            { id: 'A', text: "Найму строителей и отремонтирую за свой счёт. Нервы дороже." },
+            { id: 'B', text: "Найду продавца через соцсети и знакомых — пусть объяснит." },
+            { id: 'V', text: "Подам в суд, даже если шансов мало. Принципиально не спускать." }
+        ]
+    },
+    {
+        id: 2,
+        text: "Вам достался в наследство старый дом в деревне. Вы там не живёте и жить не планируете. Можно продать сейчас за 2 миллиона (покупатель уже есть), можно вложить полмиллиона в ремонт и продать через полгода за 3 с лишним, можно законсервировать и оставить на будущее.",
+        options: [
+            { id: 'A', text: "Продам сейчас. Деньги в руках лучше перспектив." },
+            { id: 'B', text: "Вложу в ремонт и продам дороже через полгода." },
+            { id: 'V', text: "Законсервирую — пусть стоит, земля не дешевеет." }
+        ]
+    },
+    {
+        id: 3,
+        text: "Ваш близкий друг просит вас стать соавтором его бизнес-идеи — формально, для документов. Реально вы не участвуете, но ваше имя добавит веса проекту перед инвесторами. Вы знаете что идея сырая и инвесторы могут потерять деньги.",
+        options: [
+            { id: 'A', text: "Откажусь. Не могу подписываться под тем в чём не уверен." },
+            { id: 'B', text: "Соглашусь. Друг просит — формальность же, инвесторы сами всё проверят." },
+            { id: 'V', text: "Соглашусь но только если друг даст мне время реально вникнуть в проект и проверить цифры." }
+        ]
+    },
+    {
+        id: 4,
+        text: "Вы получаете багаж в аэропорту. Дома обнаруживаете что чемодан не ваш — такой же с виду, но внутри чужие вещи. В вашем чемодане ничего ценного — пара рубашек, джинсы, бельё. На бирке телефона нет. Аэропорт в часе езды.",
+        options: [
+            { id: 'A', text: "Позвоню в аэропорт, опишу ситуацию и договорюсь об обмене когда будет удобно." },
+            { id: 'B', text: "Прямо сейчас поеду обратно в аэропорт и оформлю обмен." },
+            { id: 'V', text: "Оставлю чужой чемодан у себя — пусть сначала мой найдут и позвонят." }
+        ]
+    },
+    {
+        id: 5,
+        text: "Ваш ребёнок заканчивает школу. Есть два варианта: сильный университет в другом городе (престиж, перспективы, но общежитие и переезд) или местный университет среднего уровня (дома, под присмотром, но без особых перспектив). Ребёнок хочет в другой город.",
+        options: [
+            { id: 'A', text: "Отпущу в другой город. Пусть строит свою жизнь." },
+            { id: 'B', text: "Настою на местном. Бытовые условия и безопасность важнее престижа." },
+            { id: 'V', text: "Предложу компромисс: первый курс здесь, а если захочет — переведётся." }
+        ]
+    },
+    {
+        id: 6,
+        text: "Близкий друг просит крупную сумму в долг — 300 тысяч на полгода. Вы знаете что у него были проблемы с возвратом долгов другим людям, но с вами он всегда был честен. Сумма для вас ощутимая но не критичная. Расписку он предлагает, но вы понимаете что судиться с другом не будете.",
+        options: [
+            { id: 'A', text: "Дам в долг. Друг познаётся в беде — не могу отказать." },
+            { id: 'B', text: "Откажу вежливо. Деньги и дружба не смешиваются." },
+            { id: 'V', text: "Дам половину суммы. И другу помогу, и риски разделю." }
+        ]
+    },
+    {
+        id: 7,
+        text: "Вы запланировали ремонт на лето. Накоплено две трети суммы. Банк предлагает недостающую треть в кредит под комфортный платёж. Можно начать ремонт сейчас с кредитом, подождать ещё полгода и накопить полностью, или ужать бюджет ремонта под имеющуюся сумму.",
+        options: [
+            { id: 'A', text: "Возьму кредит и начну сейчас. Полгода жизни с ремонтом — тоже ресурс." },
+            { id: 'B', text: "Подожду полгода и накоплю. Кредит есть кредит — даже комфортный." },
+            { id: 'V', text: "Ужму бюджет и сделаю ремонт на имеющиеся деньги." }
+        ]
+    },
+    {
+        id: 8,
+        text: "Вы поужинали в дорогом ресторане с друзьями. Счёт оплатили, разошлись. Утром вы поняли что официант забыл включить в счёт три коктейля — около 3000 рублей. Вы знаете что эта сумма будет вычтена из зарплаты официанта.",
+        options: [
+            { id: 'A', text: "Ничего не сделаю. Ресторан спишет, официант в следующий раз будет внимательнее." },
+            { id: 'B', text: "Позвоню в ресторан и оплачу недостающее — официант не должен страдать из-за ошибки." },
+            { id: 'V', text: "Зайду на следующей неделе когда буду рядом и доплачу." }
+        ]
+    },
+    {
+        id: 9,
+        text: "Вы обещали другу помочь с важным для него делом в субботу. В четверг вам предложили билеты на событие о котором вы мечтали годами — только в эту субботу и только сейчас. Друг говорит что может перенести на неделю но ему это будет очень неудобно.",
+        options: [
+            { id: 'A', text: "Пойду на событие. Такое бывает раз в жизни, а другу помогу через неделю." },
+            { id: 'B', text: "Откажусь от события и помогу другу как договаривались." },
+            { id: 'V', text: "Попрошу друга перенести на неделю — мне это очень важно." }
+        ]
+    },
+    {
+        id: 10,
+        text: "Вашему автомобилю 5 лет. Требуется ремонт на 150 тысяч. После ремонта может прослужить ещё два года, а может пять — никто не даст гарантии. Можно продать его как есть за 1 850 000, добавить 500 000 и купить трёхлетнюю машину. Можно отремонтировать и ездить дальше.",
+        options: [
+            { id: 'A', text: "Отремонтирую. 150 тысяч сейчас — и машина ещё послужит. Не вижу смысла переплачивать." },
+            { id: 'B', text: "Продам и куплю трёхлетнюю. 500 тысяч сверху — это цена за уверенность что машина не подведёт в ближайшие годы." },
+            { id: 'V', text: "Продам и возьму новую в кредит. Если уж менять — то на машину с гарантией и без чужой истории." }
+        ]
+    },
+    {
+        id: 11,
+        text: "Сосед по даче поставил забор который заходит на вашу территорию на полметра. По документам это ваша земля. Он говорит что так удобнее и предлагает компенсировать этот кусок деньгами.",
+        options: [
+            { id: 'A', text: "Соглашусь на деньги. Полметра земли не стоят войны с соседом." },
+            { id: 'B', text: "Потребую перенести забор по границе. Документы есть документы." },
+            { id: 'V', text: "Предложу ему передвинуть забор а я помогу с работой — бесплатно но по границе." }
+        ]
+    },
+    {
+        id: 12,
+        text: "Вы купили дорогую технику. Через три дня она сломалась. В магазине говорят: «Привозите — отправим на экспертизу, это займёт до 45 дней. Или можем вернуть деньги прямо сейчас, но вы теряете скидку в 15% которая была по акции — такой цены больше не будет». Скидка — около 12 тысяч рублей.",
+        options: [
+            { id: 'A', text: "Сдам технику и подожду экспертизу. Хочу именно эту модель и по той же цене." },
+            { id: 'B', text: "Заберу деньги сейчас и куплю другую модель — не хочу ждать 45 дней." },
+            { id: 'V', text: "Заберу деньги и поищу эту же модель в другом магазине — может найду со скидкой." }
+        ]
+    },
+    {
+        id: 13,
+        text: "Вы получили крупную премию. В соцсетях друг запустил сбор на лечение ребёнка — не его, просто знакомых. Сумма сбора большая.",
+        options: [
+            { id: 'A', text: "Переведу 5 тысяч — символически, но участвую." },
+            { id: 'B', text: "Переведу 50 тысяч. Если я могу помочь — почему нет." },
+            { id: 'V', text: "Не буду переводить. Я не знаю этих людей и не уверен куда пойдут деньги." }
+        ]
+    },
+    {
+        id: 14,
+        text: "Вам предложили хорошую должность в другом городе. Зарплата выше на 40%, перспективы лучше, но переезд означает: продажа квартиры, новая школа для детей, разрыв привычных связей. Ваш партнёр не в восторге но готов ехать ради вас.",
+        options: [
+            { id: 'A', text: "Соглашусь на переезд. Карьерный рост стоит рисков." },
+            { id: 'B', text: "Откажусь. Семья и стабильность важнее денег." },
+            { id: 'V', text: "Возьму паузу на месяц чтобы съездить на место и принять решение с открытыми глазами." }
+        ]
+    },
+    {
+        id: 15,
+        text: "Вы заказали кухню под индивидуальные размеры. Мастер обещал сделать за три недели. Через две недели звонит: «Если сдавать через неделю как договаривались — останется пара мелких недочётов. Глазом не видно, но я знаю что они есть. Если подождёте ещё пять дней — сделаю как для себя». Кухня вам нужна — ремонт стоит уже месяц.",
+        options: [
+            { id: 'A', text: "Подожду ещё пять дней. Кухня на годы — пять дней роли не играют." },
+            { id: 'B', text: "Заберу через неделю как договаривались. Мелкие недочёты которых не видно — не проблема." },
+            { id: 'V', text: "Заберу через неделю но заплачу меньше — если есть недочёты, пусть будет скидка." }
+        ]
+    },
+    {
+        id: 16,
+        text: "Вы выбираете квартиру. Есть два варианта: просторная в новом районе (дешевле, но инфраструктура только в планах) и компактная в центре (дороже на 30%, но всё рядом и ликвидность выше). Вы планируете жить там 10+ лет.",
+        options: [
+            { id: 'A', text: "Возьму просторную. Через 10 лет инфраструктура появится." },
+            { id: 'B', text: "Возьму компактную в центре. Локация важнее метров." },
+            { id: 'V', text: "Возьму просторную, а сэкономленные деньги вложу в ремонт и обустройство." }
+        ]
+    },
+    {
+        id: 17,
+        text: "Ваш главный конкурент по бизнесу (или по жизни — человек который вас сильно подсидел) попал в серьёзную беду. У него пожар в доме. Знакомые собирают помощь.",
+        options: [
+            { id: 'A', text: "Помогу деньгами. Беда есть беда — неважно кто." },
+            { id: 'B', text: "Проигнорирую. Он бы мне не помог." },
+            { id: 'V', text: "Помогу анонимно через общих знакомых." }
+        ]
+    },
+    {
+        id: 18,
+        text: "Вы с сестрой унаследовали родительский дом. Вы хотите сохранить его. Она хочет продать свою долю. Рыночная цена её доли — 3 миллиона. У вас есть 2.5. Она говорит: «Продаю на рынке через месяц. Но если найдёшь 3 — продам тебе». Банк готов дать вам кредит на недостающие 500 тысяч под 18% годовых.",
+        options: [
+            { id: 'A', text: "Возьму кредит и выкуплю долю. Дом важнее процентов." },
+            { id: 'B', text: "Соглашусь на продажу на рынке. Не готов влезать в долги." },
+            { id: 'V', text: "Предложу сестре продать дом целиком и поделить деньги — пусть каждый строит свою жизнь отдельно." }
+        ]
+    }
+];
+
+const STAGE2_CONTENT = {
+    step1: {
+        title: "1: Парковка супермакета",
+        text: "Суббота, 18:30. Парковка гипермаркета. Сильный дождь, сумерки, плохая видимость. Вы сидите в прогретой машине. Замечаете, как чужая тележка, в которую строители бросили пару тяжелых мешков с цементом, катится под уклон прямо в дверь припаркованного дорогого черного BMW. Хозяина рядом нет.\n\nПредставьте, какая мысль первой пронесется у вас в голове и определит, что вы будете делать?",
+        options: [
+            { id: 'A', text: "«Блин, сейчас же влетит! Вылезать под ливень жутко неохота, но тупо сидеть и смотреть, как чужую тачку бьет, вообще стремно. Пять секунд делов — выскочу, перехвачу, не растаю»." },
+            { id: 'B', text: "«Мокнуть из-за чужой тачки я точно не буду. Но как-то не по-человечески просто так. Посигналю, поморгаю фарами — по-любому кто-то из магазина выскочит или охрана заметит»." },
+            { id: 'C', text: "«Не моя тележка, не моя машина. У магазина есть охрана и персонал, который следит за тележками. В конце концов, у дорогой машины скорее всего есть страховка»." }
+        ]
+    },
+    act2_A: {
+        title: "2: Последствия и новый выбор",
+        text: "Вы остановили тележку, промокли, но спасли машину и уехали. Через два дня коллеги скидывают вам ссылку на пост в городском паблике. Владелец BMW выложил видео с камер: из-за дождя не видно, что вы спасли машину, но зато крупным планом видны ваши номера и то, как вы стоите вплотную к двери с тележкой. Владелец обвиняет вас в том, что вы поцарапали авто и сбежали. В комментариях — гневные сообщения, проклятия в ваш адрес и деанонимизация вас и ваших родственников.\n\nЧто вы решите делать дальше?",
+        options: [
+            { id: 'A1', text: "«Прятаться глупо — это выглядит как признание вины. Оправдываться в комментах перед толпой еще глупее. Через админа паблика найду контакты этого мужика, в личке предложу встретиться с глазу на глаз. Нормально объясню, что я ему машину спас. Как только он поймет, что ошибся, сам напишет о произошедшем недопонимании и всё удалит»." },
+            { id: 'A2', text: "«Я не собираюсь устраивать разборки с неадекватными людьми. Заскриню пост, найму юриста и отправлю досудебную претензию о клевете. Пусть с ним общаются адвокаты. Это дольше и стоит денег, но зато я действую по закону»." },
+            { id: 'A3', text: "«Весь этот интернет-гнев живет ровно три дня, пока не появится новый повод. Если я сейчас начну дергаться и отвечать, только подкину дров в костер. Временно закрою профиль и просто пережду. Через неделю никто уже и не вспомнит»." }
+        ]
+    },
+    act2_B: {
+        title: "2: Последствия и новый выбор",
+        text: "На ваш сигнал выбежал студент-сборщик заказов и в последний момент вроде успел поймать тележку. Вы уехали с чувством удовлетворения. Через неделю вам звонит дознаватель. Владелец BMW обнаружил на машине царапину, нашел студента по камерам и требует с него 150 000 рублей. Парень в ужасе клянется, что не царапал машину, и ссылается на вас как на единственного свидетеля. Вы действительно свидетель, но из-за дождя вы не знаете наверняка, коснулась тележка двери или нет.\n\nКак вы поступите?",
+        options: [
+            { id: 'B1', text: "«Пацан встрял из-за моего сигнала, он же помочь хотел! Если я сейчас скажу \"я не видел\", парень просто так пострадает финансово. Поеду и скажу дознавателю, что видел: он успел остановить тележку. Это просто по-человечески справедливо»." },
+            { id: 'B2', text: "«Парня безумно жалко, но я не буду рисковать из-за чужого бампера. Скажу всё как есть: я посигналил, он побежал, а момент касания я не видел из-за дождя. Я не могу подтвердить то, в чем не уверен на 100%»." },
+            { id: 'B3', text: "«Блин, вот дернул же меня черт посигналить... Сейчас начнутся допросы, суды, потраченные нервы. Скажу дознавателю по телефону, что ничего не помню, темно было, и больше трубку не возьму. Сами как-нибудь разберутся»." }
+        ]
+    },
+    act2_C_intro: {
+        title: "С: Вы решили не вмешиваться",
+        text: "Вы остались в машине. Тележка врезается в BMW. В этот же момент из магазина выбегает водитель, роняя из рук еду. Он видит вмятину, смотрит на вас через стекло вашей машины, а вы — на него. Вы запоминаете его злое, расстроенное лицо. Он матерится и уходит в магазин, а вы уезжаете.\n\nЧерез неделю после случая на парковке вы приходите на день рождения своего старого друга Сергея. За столом — вся ваша компания, с которой вы общаетесь со студенчества. Там же вы встречаете того самого водителя BMW.\n\nВыясняется, что это двоюродный брат Сергея, перегонщик из Кемерова. Машина была не его, и теперь он «попал» на огромные деньги за ремонт. Выпив, он при всех рассказывает, как вы сидели в тепле и цинично смотрели, как тележка ударила чужую машину. Друзья ему верят — они начинают вспоминать ваше прошлое: как в универе вы никогда не скидывались «в общую кассу» и даже брали деньги с друзей за свои конспекты. Вы отшучиваетесь, но чувствуете: к вам прилип ярлык «равнодушного эгоиста».",
+        options: []
+    },
+    act2_C: {
+        title: "Ситуация 2: Социальный дефолт",
+        text: "Проходит полгода. Вы нашли загородный дом своей мечты у реки с маленьким деревянным пирсом. Именно о таком вы мечтали 8 лет. Цена — просто подарок. Но продавец торопит: «Через час приедет другой покупатель. Кидайте 50 000 рублей задатка прямо сейчас, и мы закрываем сделку».\n\nПо закону всемирного свинства ваш банк «висит» из-за техработ, а налички с собой нет.\n\nВы пишете в общий чат друзей: «Народ, горит сделка на дом! У кого есть свободные 50К? Киньте продавцу по номеру телефона, вечером верну с процентами!». В ответ — тишина. Все прочитали, но никто не ответил. Вы звоните Сергею (имениннику), и он рубит правду: \n— Слушай, я знаю, прочитал. 50 тысяч не проблема. Но я скажу, как есть. Ты включаешься, только когда тебе нужно. Когда что-то нужно другим, ты даже не пошевелишься. Сам знаешь мудрость: хочешь поссориться — займи денег. Извини за прямоту, я не займу, без обид.\n\nВы стоите и понимаете, что сделка мечты срывается, а в моменте не к кому обратиться за такой суммой. И вы знаете причину.\n\nВаша реакция?",
+        options: [
+            { id: 'C1', text: "«Детский сад какой-то. Человек реально готов отказаться от прибыли из-за бытовой обиды? Ок, эмоции к делу не пришьешь. Напишу ему еще раз, предложу не помощь, а сделку: верну завтра 55 000 рублей. Деньги всем нужны»." },
+            { id: 'C2', text: "«Понятно. Значит, рассчитывать можно только на себя. Унижаться и уговаривать я не буду. Предложу продавцу вариант: пишу расписку со штрафом в 50 тысяч, если завтра к 8:00 не привезу всю сумму. Рискну бабками»." },
+            { id: 'C3', text: "«Если всё идет через пень-колоду — значит, не судьба. Упрашивать обиженных друзей и унижаться перед продавцом я не собираюсь. Найдется другой участок, нервы дороже»." }
+        ]
+    },
+    step3_A: {
+        title: "ШАГ 3: Финальный Цугцванг",
+        text: "Проходит неделя, интернет-скандал не остался в рамках одного паблика. Алгоритмы соцсетей сделали свое дело: видео разнесли по разным ресурсам, пост завирусился и выплеснулся в вашу реальную жизнь.\n\nВечером вы возвращаетесь с работы. Дома вас ждет тяжелый разговор. Ваш близкий человек (супруг/супруга) выглядит пугающе уставшим и протягивает вам телефон.\n— Слушай, это уже не смешно, — звучит упрек. На экране — переписка из чата жильцов вашего дома. Там кто-то переслал ссылку на видео с парковки с припиской: «Это не из нашей ли квартиры на третьем этаже?».\n— Соседи в лифте отводят глаза и не здороваются, — продолжает близкий человек. — А на пыльном багажнике нашей машины кто-то написал: «Крыса!». Так не может продолжаться. Давай просто свяжемся с этим подонком и признаем эту дурацкую царапину, заплатим ему деньги, пусть отвяжется и напишет опровержение. Формально конфликт будет исчерпан. Спокойствие нашей семьи стоит дороже любой принципиальности!\n\nВаш выбор (Ваша реакция):",
+        options: [
+            { id: 'F1_A', text: "«Семья не должна страдать из-за моей гордости и чужой ошибки. Запишу видео с извинениями, признаю вину, переведу деньги и закрою вопрос. Пусть формально вина будет на мне, зато от нас отстанут»." },
+            { id: 'F2_A', text: "«Если я заплачу, я навсегда останусь в глазах соседей тем самым человеком, который откупился. Признаваться в том, чего не было, я не собираюсь. Придется потерпеть. Я доведу дело до конца в суде и заставлю автора написать опровержение по закону»." },
+            { id: 'F3_A', text: "«Платить шантажистам я не буду. Завтра же найду по камерам, кто написал на багажнике во дворе, и устрою разбор с полицией и судами. Никому не стоит лезть не в свое дело»." }
+        ]
+    },
+    step3_B: {
+        title: "ШАГ 3: Финальный Цугцванг",
+        text: "Полиция нашла запись с регистратора проезжавшей мимо машины. На видео студент держась за тележку врезается в бок машины. Инерция разогнанной тележки была высокой, парень просто не успел остановить ее, а камера зафиксировала момент удара в дверь, когда он держался за тележку. На видео с регистратора действительно похоже кто-то специально разогнал тележку и въехал в дверь. Никто не подумал про инерцию. Владелец машины теперь имеет железное доказательство и готовит иск в гражданский суд на 150 000 рублей (замена двери по спецгарантии).\n\nВы выходите из кабинета дознавателя в душный коридор. Там на лавочке сидит женщина с заплаканным лицом — мать того самого студента. Она обращается к вам:\n— Пожалуйста! — голос у нее срывается. — У нас нет таких денег, я одна семью тяну. Если суд повесит на нас эти 150 тысяч, Паше придется бросать учебу. Ему до диплома полгода осталось! А теперь придется брать академ, чтобы найти работу на полный день и выплачивать долг. Кредит нам не дадут, я и так в микрозаймах... Вы же взрослый человек, вы же видели, что он старался спасти машину! Если бы не он, дверь была бы пробита насквозь, там скорость была огромная! Пожалуйста, поговорите с владельцем машины. Расскажите ему, как всё было на самом деле. Объясните, мы будем выплачивать частями... Вас он точно послушает, вы же там были!\n\nВаш выбор (Ваша реакция):",
+        options: [
+            { id: 'F1_B', text: "«Парень сам виноват — не умеешь ловить, не берись. Я и так потратил кучу времени на эти допросы. Моя ответственность заканчивается на даче показаний, дальше пусть суд решает. Я умываю руки»." },
+            { id: 'F2_B', text: "«Ситуация тяжелая, и парень встрял именно из-за моего сигнала. Я попробую связаться с владельцем BMW и объяснить, что студент реально минимизировал ущерб. Попробую убедить его пойти на мировую или хотя бы договориться о ремонте в сервисе подешевле»." },
+            { id: 'F3_B', text: "«Я посоветую матери нанять юриста и подать встречный иск к супермаркету. Это их территория и их неисправная тележка. Пусть гипермаркет судится с владельцем, а парня оставят в покое. Это самый логичный выход для них»." }
+        ]
+    },
+    step3_C: {
+        title: "Последствия исключения из группы",
+        text: "",
+        options: [
+            { id: 'F1_C', text: "«Пусть сидят. Жизнь длинная. Рано или поздно кому-то из них снова понадобится моя помощь, мои связи или деньги. И вот тогда я им всё припомню и с чистой совестью умою руки»." },
+            { id: 'F2_C', text: "«Это жестко. Но ситуация спровоцирована моей собственной упертостью. Напишу в общий чат: \"Ребята, я признаю свою неправоту. Вижу, вы там собрались. Давайте завтра встретимся, поговорим\"»." },
+            { id: 'F3_C', text: "«Значит, такая это была дружба, раз меня так легко выкинули из компании после 15 лет общения из-за одной оплошности. Просто молча выйду из общего чата. Найду новых людей, с которыми всё будет проще»." }
+        ]
+    }
+};
+
+const APP = {
+    userEmail: null, positionId: null, stage1Answers: [], stage2Path: [], currentStage: null, currentStep: null,
+
+    async login() {
+        const email = document.getElementById('email-input').value.trim().toLowerCase();
+        const btn = document.getElementById('btn-login');
+        const err = document.getElementById('login-error');
+        if (!email) { err.textContent = 'Введите email.'; err.classList.add('show'); return; }
+        btn.disabled = true; btn.textContent = 'Проверка...'; err.classList.remove('show');
+        try {
+            const resp = await fetch(`${SCRIPT_URL}?action=login&email=${encodeURIComponent(email)}&t=${Date.now()}`);
+            const data = await resp.json();
+            if (data.success) {
+                this.userEmail = email; this.positionId = data.positionId || 0;
+                document.getElementById('screen-login').classList.remove('active');
+                document.getElementById('screen-test').classList.add('active');
+                this.startStage1();
+            } else { err.textContent = data.msg || 'Доступ не разрешён.'; err.classList.add('show'); }
+        } catch (e) { err.textContent = 'Ошибка соединения.'; err.classList.add('show'); }
+        btn.disabled = false; btn.textContent = 'Войти в систему →';
+    },
+
+    startStage1() {
+        this.currentStage = 'stage1'; this.currentStep = 0; this.stage1Answers = [];
+        FraudDetector.init('stage1');
+        document.getElementById('stage-badge').textContent = 'ЭТАП 1';
+        this.renderStage1Question();
+    },
+
+    renderStage1Question() {
+        const q = STAGE1_QUESTIONS[this.currentStep];
+        const total = STAGE1_QUESTIONS.length;
+        document.getElementById('progress-text').textContent = `Вопрос ${this.currentStep + 1} из ${total}`;
+        document.getElementById('progress-fill').style.width = `${(this.currentStep / total) * 100}%`;
+        document.getElementById('q-container').innerHTML = `
+            <div class="q-exposition">${q.text}</div>
+            <div class="q-options">
+                ${q.options.map(o => `
+                    <label class="q-option">
+                        <input type="radio" name="s1ans" onclick="APP.selectStage1Answer('${o.id}')">
+                        <div class="q-option-inner"><div class="q-option-dot"></div><div class="q-option-text">${o.text}</div></div>
+                    </label>`).join('')}
+            </div>`;
+    },
+
+    selectStage1Answer(id) {
+        setTimeout(() => {
+            FraudDetector.recordAnswer();
+            this.stage1Answers.push(id);
+            this.currentStep++;
+            if (this.currentStep < STAGE1_QUESTIONS.length) { this.renderStage1Question(); }
+            else { this.showStageTransition(); }
+        }, 300);
+    },
+
+    showStageTransition() {
+        document.getElementById('q-container').innerHTML = `
+            <div class="stage-transition">
+                <h2>Этап 1 завершён</h2>
+                <p>Вы ответили на все вопросы. Сейчас откроется дополнительная ситуация — она единая для всех участников диагностики.</p>
+                <button class="btn-primary" onclick="APP.startStage2()">Продолжить →</button>
+            </div>`;
+    },
+
+    startStage2() {
+        this.currentStage = 'stage2'; this.currentStep = 'step1'; this.stage2Path = [];
+        FraudDetector.init('stage2');
+        document.getElementById('stage-badge').textContent = 'ЭТАП 2';
+        document.getElementById('progress-text').textContent = 'Воронка: шаг 1 из 3';
+        document.getElementById('progress-fill').style.width = '0%';
+        this.renderStage2Content('step1');
+    },
+
+    renderStage2Content(stepKey) {
+        const data = STAGE2_CONTENT[stepKey];
+        let stepNum = 1;
+        if (this.stage2Path.length >= 1) stepNum = 2;
+        if (this.stage2Path.length >= 2) stepNum = 3;
+        document.getElementById('progress-text').textContent = `Воронка: шаг ${stepNum} из 3`;
+        document.getElementById('progress-fill').style.width = `${(stepNum / 3) * 100}%`;
+        let html = `<div class="q-part-tag">${data.title}</div>`;
+        if (stepKey === 'act2_C_intro') {
+            html += `<div class="q-intro-box">${data.text}</div>`;
+            html += `<button class="btn-primary" onclick="APP.nextFromCIntro()">Далее →</button>`;
+        } else {
+            let textToRender = data.text;
+            if (stepKey === 'step3_C') textToRender = this.getDynamicC3Text();
+            html += `<div class="q-exposition">${textToRender}</div>`;
+            html += `<div class="q-options">
+                ${data.options.map(opt => `
+                    <label class="q-option">
+                        <input type="radio" name="s2ans" onclick="APP.selectStage2Answer('${stepKey}','${opt.id}')">
+                        <div class="q-option-inner"><div class="q-option-dot"></div><div class="q-option-text">${opt.text}</div></div>
+                    </label>`).join('')}
+            </div>`;
+        }
+        document.getElementById('q-container').innerHTML = html;
+    },
+
+    getDynamicC3Text() {
+        let prefix = "";
+        const step2Choice = this.stage2Path[1];
+        if (step2Choice === 'C1') { prefix = "[Вы предложили Сергею 55 000 рублей]\nСергей просто ответил: «Что и требовалось доказать. Мы так и поняли, что для тебя все решается только деньгами, можно было просто извиниться, а не бабками трясти. Оставь свои проценты себе». Вы не нашли денег на залог, и хозяин в тот же день продал дом, о котором вы мечтали 8 лет.\n\n"; }
+        else if (step2Choice === 'C2') { prefix = "[Вы написали расписку продавцу]\nУтром вас ждал холодный душ. Вы судорожно обновляли приложение банка, но техработы затянулись. Отделения банка открываются только в 10:00, а ваш срок по расписке — до 8:00. В 8:45 звонит продавец: «Вчера я отказал двум покупателям, которые предлагали на 7% больше. Сейчас приехал человек с наличными. Я отдаю ему участок, но по расписке вы теперь должны мне 50 000 рублей за срыв вчерашних сделок».\n\n"; }
+        else if (step2Choice === 'C3') { prefix = "[Вы решили, что не судьба]\nХозяин дома продал его в тот же день. Вы потеряли возможность получить то, о чем мечтали 8 лет, но сохранили деньги.\n\n"; }
+        return prefix + "[Общее продолжение]\nБолезненный удар ждал вечером. Листая ленту соцсетей, вы натыкаетесь на свежее фото: вся ваша старая компания сидит за сдвинутыми столами в вашем любимом баре, смеются и пьют пиво. Вместе со всеми смеется тот самый перегонщик из Кемерова. Будничная подпись к фото: «Провожаем Леху домой в Кемерово, после приключений в НСКе!».\n\nА вам никто не позвонил и не пригласил. Они просто собрались всей компанией и даже не подумали вас позвать.\n\nВаш выбор (Ваша реакция):";
+    },
+
+    nextFromCIntro() { this.renderStage2Content('act2_C'); },
+
+    selectStage2Answer(stepKey, answerId) {
+        setTimeout(() => {
+            FraudDetector.recordAnswer();
+            this.stage2Path.push(answerId);
+            if (stepKey === 'step1') {
+                if (answerId === 'C') { this.renderStage2Content('act2_C_intro'); }
+                else { this.renderStage2Content('act2_' + answerId); }
+            } else if (stepKey.startsWith('act2')) {
+                this.renderStage2Content('step3_' + this.stage2Path[0]);
+            } else { this.finish(); }
+        }, 300);
+    },
+
+    async finish() {
+        const fraudReport = FraudDetector.getFullReport();
+        const payload = [4, this.positionId, this.stage1Answers, this.stage2Path, fraudReport];
+        const code = btoa(encodeURIComponent(JSON.stringify(payload)));
+        document.getElementById('screen-test').classList.remove('active');
+        document.getElementById('screen-thanks').classList.add('active');
+        document.getElementById('user-code').textContent = code;
+        try { await fetch(`${SCRIPT_URL}?action=finish&email=${encodeURIComponent(this.userEmail)}&t=${Date.now()}`, { mode: 'no-cors' }); } catch (e) {}
+    },
+
+    copyCode() {
+        const code = document.getElementById('user-code').textContent;
+        navigator.clipboard.writeText(code).then(() => {
+            const btn = document.querySelector('#screen-thanks .btn-primary');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '✓ Скопировано';
+            setTimeout(() => btn.innerHTML = orig, 2000);
+        });
+    }
+};
+</script>
+</body>
+</html>
